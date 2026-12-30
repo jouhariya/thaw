@@ -19,7 +19,11 @@ type status struct {
 
 // watch keeps scanning, and sends a message when an app starts or stops being
 // throttled. It never ends by itself.
-func watch(top, webhook string) error {
+func watch(webhook string) error {
+	top, err := findTop()
+	if err != nil {
+		return err
+	}
 	host, _ := os.Hostname()
 	if err := alert(webhook, "CPUeater is watching "+host); err != nil {
 		return err // better to find out now than at the first problem

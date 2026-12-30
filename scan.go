@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -31,9 +32,7 @@ func findGroups(top string) ([]string, error) {
 			}
 			return nil // this group ended while we were looking
 		}
-		// The top folder is the whole machine, not an app. It's the only
-		// one without a cgroup.type file.
-		if !entry.IsDir() || !exists(filepath.Join(path, "cgroup.type")) {
+		if !entry.IsDir() || isMachine(path) || isRepeatedLimit(path) {
 			return nil
 		}
 		processes, _ := os.ReadFile(filepath.Join(path, "cgroup.procs"))
@@ -44,6 +43,22 @@ func findGroups(top string) ([]string, error) {
 		return nil
 	})
 	return groups, err
+}
+
+// isRepeatedLimit is true for a pod whose containers have limits. Kubernetes
+// adds those up and sets the sum on the pod too, which would only show the
+// same problem twice.
+func isRepeatedLimit(folder string) bool {
+	if !isPod(folder) {
+		return false
+	}
+	containers, _ := filepath.Glob(filepath.Join(folder, "*/"))
+	for _, container := range containers {
+		if limit, _ := readLimit(container); limit > 0 {
+			return true
+		}
+	}
+	return false
 }
 
 func exists(path string) bool {
@@ -78,10 +93,17 @@ func scan(groups []string, wait time.Duration) []App {
 }
 
 // showAll prints the throttled apps first, then the biggest CPU eaters.
-func showAll(top string) error {
+func showAll() error {
+	top, err := findTop()
+	if err != nil {
+		return err
+	}
 	groups, err := findGroups(top)
 	if err != nil {
 		return err
+	}
+	if len(groups) == 0 {
+		return errors.New("found nothing to watch: older servers only list containers and services that have CPU settings")
 	}
 	fmt.Printf("watching %d groups on %d CPUs for 10 seconds...\n\n", len(groups), runtime.NumCPU())
 	apps := scan(groups, 10*time.Second)

@@ -22,11 +22,11 @@ func main() {
 	var err error
 	switch {
 	case len(os.Args) == 1:
-		err = showAll("/sys/fs/cgroup")
+		err = showAll()
 	case len(os.Args) == 2 && os.Args[1] == "bench":
 		bench()
 	case len(os.Args) == 2 && os.Args[1] == "watch":
-		err = watch("/sys/fs/cgroup", os.Getenv("CPUEATER_WEBHOOK"))
+		err = watch(os.Getenv("CPUEATER_WEBHOOK"))
 	case len(os.Args) == 2 && os.Args[1] == "start":
 		err = start(os.Getenv("CPUEATER_WEBHOOK"))
 	case len(os.Args) == 2 && os.Args[1] == "stop":

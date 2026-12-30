@@ -10,6 +10,13 @@ import (
 // A container id is 64 characters long, using only 0-9 and a-f.
 var containerID = regexp.MustCompile(`[0-9a-f]{64}`)
 
+// A pod folder ends in "pod" and the pod's id, sometimes with .slice after it.
+var podFolder = regexp.MustCompile(`pod([0-9a-f]{8})[0-9a-f_-]{24,28}(\.slice)?$`)
+
+func isPod(folder string) bool {
+	return podFolder.MatchString(folder)
+}
+
 // nameOf turns the folder of a group into a name that people recognise.
 func nameOf(folder, top string, pods map[string]string) string {
 	if folder == top {
@@ -22,6 +29,9 @@ func nameOf(folder, top string, pods map[string]string) string {
 			return name
 		}
 		return "container " + id[:12] // the same short id that docker ps shows
+	}
+	if pod := podFolder.FindStringSubmatch(base); pod != nil {
+		return "pod " + pod[1] // the start of the pod's id
 	}
 	if strings.Contains(base, "-spawn-") {
 		return "terminal tab"
