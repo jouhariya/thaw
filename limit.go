@@ -13,7 +13,7 @@ import (
 func readLimit(group string) (float64, error) {
 	data, err := os.ReadFile(filepath.Join(group, "cpu.max"))
 	if os.IsNotExist(err) {
-		return 0, nil // CPU limits aren't switched on for this group
+		return readOldLimit(group) // maybe an older server
 	}
 	if err != nil {
 		return 0, err

@@ -35,7 +35,11 @@ func readStat(group string) (map[string]int64, error) {
 		}
 		stat[fields[0]] = value
 	}
-	return stat, nil
+
+	if _, ok := stat["usage_usec"]; !ok { // an older server
+		stat["usage_usec"], err = readOldUsage(group)
+	}
+	return stat, err
 }
 
 // measure reads the counters, waits, and reads them again.
