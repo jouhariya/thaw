@@ -33,9 +33,39 @@ jobs:
           ./CPUeater /sys/fs/cgroup/system.slice/burst.service | tee result.txt
           grep "short bursts" result.txt
 
+  kubernetes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Start a small cluster with a throttled pod
+        run: |
+          kind create cluster
+          docker build -t cpueater .
+          kind load docker-image cpueater
+          kubectl apply -f pod.yaml
+          kubectl wait --for=condition=Ready pod/web --timeout=120s
+
+      - name: Find it from inside the pod
+        run: |
+          kubectl exec web -- /CPUeater | tee result.txt
+          grep "this container.*short bursts" result.txt
+
+      - name: Find it by name on the node, and only once
+        run: |
+          CGO_ENABLED=0 go build
+          docker cp CPUeater kind-control-plane:/CPUeater
+          docker exec kind-control-plane /CPUeater | tee result.txt
+          grep "default/web (app).*short bursts" result.txt
+          if grep "^pod " result.txt; then echo "a pod is shown twice"; exit 1; fi
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: test
+    needs: [test, kubernetes]
     runs-on: ubuntu-latest
     permissions:
       contents: write

@@ -150,11 +150,7 @@ docker build -t cpueater .
 
 The result is one file of about 7 MB. It uses only the Go standard library and needs nothing else on the machine.
 
-**You need** Linux with cgroup v2, such as Ubuntu 22.04 or newer. This command tells you which version you have:
-
-```bash
-stat -fc %T /sys/fs/cgroup    # cgroup2fs means version 2
-```
+**You need** Linux, on a laptop, a server, a Kubernetes node or in a container. Both versions of cgroups work: version 2 on newer systems such as Ubuntu 22.04, and version 1 on older ones such as Ubuntu 20.04 and Amazon Linux 2. The tool finds out which one it is on.
 
 ## Use
 
@@ -190,6 +186,8 @@ A container can only see itself, so there is one row, called `this container`:
 NAME            LIMIT  USED  THROTTLED  CAUSE         FIX
 this container  0.50   0.09  33%        short bursts  raise the limit to 1 CPU, the most one thread can use
 ```
+
+The same works in a Kubernetes pod with `kubectl exec`, if the program is in the image.
 
 You do not have to go inside, though. A scan on the machine itself lists the same container with the short id that `docker ps` shows.
 
@@ -283,6 +281,8 @@ This means 50,000 microseconds in every 100,000, so 0.5 CPUs. The word `max` in 
 | `nr_throttled`, periods in which it was frozen | 40 | 140 | 100 |
 
 In this example the app used 2 seconds of CPU time in 10 seconds, so 0.2 CPUs. It was throttled in 100 of 100 periods.
+
+Older servers with cgroup v1 have the same numbers in files with other names. The limit is in `cpu.cfs_quota_us` and `cpu.cfs_period_us`, and the CPU time in `cpuacct.usage`, in nanoseconds.
 
 **4. Explain it** with the rules in the next section.
 
@@ -405,6 +405,8 @@ docker rm -f demo
 
 **The webhook address stays secret.** It is read from the environment or a private file, not from the command line, where every user of the machine could see it. Go puts the full address into network errors, so the tool removes it before printing them.
 
+**One row per pod.** Kubernetes adds up the limits of the containers and sets the sum on the pod too. Showing both would report one problem twice, so the tool shows the pod itself only when its containers have no limits.
+
 **No Kubernetes login.** The pod names come from file names on the node. The tool needs no API access, no token and no extra permissions in the cluster.
 
 **`eat` and `bench` are separate.** `eat` works for a fixed time, which makes steady bursts. `bench` does a fixed amount of work, which is the only fair way to compare waiting times.
@@ -423,12 +425,14 @@ docker rm -f demo
 | `explain.go` | Names the cause and the fix |
 | `scan.go` | Finds all groups, watches them together and prints the table |
 | `name.go` | Turns folder names into readable names |
+| `old.go` | Reads the files of older servers, with cgroup v1 |
 | `watch.go` | Scans again and again, and decides when to send an alert |
 | `alert.go` | Sends an alert to Slack, Teams and other tools |
 | `background.go` | Starts and stops the background service |
 | `eat.go` | Uses CPU on purpose |
 | `bench.go` | Measures p50 and p99 |
-| `explain_test.go`, `name_test.go`, `alert_test.go` | Tests |
+| `explain_test.go`, `name_test.go`, `scan_test.go`, `alert_test.go` | Tests |
+| `pod.yaml` | A throttled pod to test with |
 | `run.sh` | Runs the newest release without installing it |
 | `CHANGELOG.md` | What changed in each version |
 | `Dockerfile` | Builds the small image |
@@ -443,18 +447,20 @@ go test ./...
 
 - `explain_test.go` checks each cause with made-up numbers.
 - `name_test.go` checks the name formats of systemd, Docker, Kubernetes, GNOME and snap.
+- `scan_test.go` checks the files of older servers, and that a pod is shown only once.
 - `alert_test.go` checks when an alert is sent, what each tool receives, and that the webhook address never shows up in an error.
 
-The parts that decide something do not read files or wait, so the tests finish in milliseconds. The measuring is tested for real: on every push, GitHub Actions starts an app with a limit of 0.5 CPU, lets it work in bursts, and checks that the tool reports `short bursts`.
+The parts that decide something do not read files or wait, so the tests finish in milliseconds. The measuring is tested for real. On every push, GitHub Actions starts an app with a limit of 0.5 CPU, lets it work in bursts, and checks that the tool reports `short bursts`. It does this three times: for a systemd service, from inside a Kubernetes pod, and on the Kubernetes node, where the pod also has to show up by name.
+
+The code for older servers was also tried on a real system with cgroup v1, with services, Docker containers and alerts.
 
 ## Limits of this tool
 
-- **cgroup v2 only.** Older systems such as Ubuntu 20.04 and Amazon Linux 2 use version 1. There the table stays empty.
+- **Older servers show less.** With cgroup v1, often only containers, and services with CPU settings, get a group of their own. Other programs are not listed.
 - **It watches for 10 seconds.** Throttling that happens at another time is not seen. `watch` looks at 10 of every 30 seconds.
 - **Alerts were tested against a small local web server.** The messages follow the documentation of each tool, but not every tool has been tried for real.
 - **Below 1 CPU it cannot count threads.** It reports `short bursts` even if several threads caused it. Raising the limit to 1 is still a good first step. If the app is still throttled after that, the tool will name the threads.
 - **Limits can be set higher up.** If a parent group is throttled, the apps below it are slowed down too. The tool shows this on the row of the parent, not on the rows of the apps.
-- **Not tried on a real Kubernetes cluster yet.** The pod names have tests, but only with made-up data.
 - **Only CPU limits.** An app can also be slow because of memory, disk, network or a busy machine. This tool does not look at those.
 
 ## Roadmap
@@ -468,8 +474,9 @@ The parts that decide something do not read files or wait, so the tests finish i
 - [x] Run the tests on every push, and offer ready-made downloads
 - [x] Send alerts to Slack, Teams and other tools
 - [x] Run in the background
-- [ ] Test on a real Kubernetes cluster
-- [ ] Support cgroup v1
+- [x] Test on a real Kubernetes cluster
+- [x] Support older servers with cgroup v1
+- [ ] Tell one thread from several below 1 CPU
 
 ## Questions
 

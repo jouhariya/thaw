@@ -25,6 +25,8 @@ func TestNameOf(t *testing.T) {
 		{"/system.slice/docker-" + web + ".scope", "container abababababab"},
 		{"/kubepods.slice/cri-containerd-" + api + ".scope", "shop/checkout-7d9f (my-api)"},
 		{"/kubepods/burstable/pod1234/" + api, "shop/checkout-7d9f (my-api)"},
+		{"/kubepods.slice/kubepods-burstable-pod0a1b2c3d_1111_2222_3333_444455556666.slice", "pod 0a1b2c3d"},
+		{"/kubepods/burstable/pod0a1b2c3d-1111-2222-3333-444455556666", "pod 0a1b2c3d"},
 		{"/app.slice/app-gnome-firefox-4321.scope", "firefox"},
 		{"/app.slice/app-gnome-google\\x2dchrome-4321.scope", "google-chrome"},
 		{"/app.slice/app-org.gnome.Nautilus@1a2b.service", "org.gnome.Nautilus"},

@@ -1,0 +1,14 @@
+# A pod that works in bursts and hits its limit, to test CPUeater with.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web
+spec:
+  containers:
+    - name: app
+      image: cpueater
+      imagePullPolicy: Never # use the image we loaded, don't look for it online
+      args: ["eat", "1"]
+      resources:
+        limits:
+          cpu: 500m
