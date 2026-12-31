@@ -10,13 +10,13 @@ import (
 )
 
 const usage = `usage:
-  CPUeater                   scan the whole machine once
-  CPUeater <cgroup folder>   explain one app
-  CPUeater watch             keep watching in this terminal, and send alerts
-  CPUeater start             do that in the background, also after a reboot
-  CPUeater stop              stop the one in the background
-  CPUeater eat <threads>     use CPU on purpose, to test with
-  CPUeater bench             measure p50 and p99`
+  thaw                   scan the whole machine once
+  thaw <cgroup folder>   explain one app
+  thaw watch             keep watching in this terminal, and send alerts
+  thaw start             do that in the background, also after a reboot
+  thaw stop              stop the one in the background
+  thaw eat <threads>     use CPU on purpose, to test with
+  thaw bench             measure p50 and p99`
 
 func main() {
 	var err error
@@ -26,9 +26,9 @@ func main() {
 	case len(os.Args) == 2 && os.Args[1] == "bench":
 		bench()
 	case len(os.Args) == 2 && os.Args[1] == "watch":
-		err = watch(os.Getenv("CPUEATER_WEBHOOK"))
+		err = watch(os.Getenv("THAW_WEBHOOK"))
 	case len(os.Args) == 2 && os.Args[1] == "start":
-		err = start(os.Getenv("CPUEATER_WEBHOOK"))
+		err = start(os.Getenv("THAW_WEBHOOK"))
 	case len(os.Args) == 2 && os.Args[1] == "stop":
 		err = stop()
 	case len(os.Args) == 2 && (os.Args[1] == "help" || os.Args[1] == "-h" || os.Args[1] == "--help"):

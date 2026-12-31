@@ -139,7 +139,7 @@ func showAll() error {
 	}
 	if !isMachine(top) && os.Getenv("KUBERNETES_SERVICE_HOST") != "" {
 		fmt.Println("\nThis is inside a pod. Kubernetes also limits the pod as a whole, which can't be seen from here.")
-		fmt.Println("If it says 0% but the app is slow, run CPUeater on the node.")
+		fmt.Println("If it says 0% but the app is slow, run Thaw on the node.")
 	}
 	return nil
 }

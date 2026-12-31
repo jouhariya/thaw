@@ -29,8 +29,8 @@ jobs:
       - name: Find real throttling
         run: |
           go build
-          sudo systemd-run --unit=burst -p CPUQuota=50% "$PWD/CPUeater" eat 1
-          ./CPUeater /sys/fs/cgroup/system.slice/burst.service | tee result.txt
+          sudo systemd-run --unit=burst -p CPUQuota=50% "$PWD/thaw" eat 1
+          ./thaw /sys/fs/cgroup/system.slice/burst.service | tee result.txt
           grep "short bursts" result.txt
 
   kubernetes:
@@ -45,8 +45,8 @@ jobs:
       - name: Start a small cluster with a throttled pod
         run: |
           kind create cluster
-          docker build -t cpueater .
-          kind load docker-image cpueater
+          docker build -t thaw .
+          kind load docker-image thaw
           kubectl apply -f pod.yaml
           kubectl wait --for=condition=Ready pod/web --timeout=120s
 
@@ -54,15 +54,15 @@ jobs:
         run: |
           # The kernel may count the throttling on the pod, which can't be seen
           # from in here. So only check the limit and the hint about that.
-          kubectl exec web -- /CPUeater | tee result.txt
+          kubectl exec web -- /thaw | tee result.txt
           grep -E "this container +0\.50" result.txt
-          grep "run CPUeater on the node" result.txt
+          grep "run Thaw on the node" result.txt
 
       - name: Find it by name on the node, and only once
         run: |
           CGO_ENABLED=0 go build
-          docker cp CPUeater kind-control-plane:/CPUeater
-          docker exec kind-control-plane /CPUeater | tee result.txt
+          docker cp thaw kind-control-plane:/thaw
+          docker exec kind-control-plane /thaw | tee result.txt
           grep "default/web (app).*short bursts" result.txt
           if grep "^pod " result.txt; then echo "a pod is shown twice"; exit 1; fi
 
@@ -82,15 +82,15 @@ jobs:
       - name: Build for Intel/AMD and ARM
         run: |
           for arch in amd64 arm64; do
-            CGO_ENABLED=0 GOARCH=$arch go build -trimpath -ldflags="-s -w" -o "CPUeater-linux-$arch" .
+            CGO_ENABLED=0 GOARCH=$arch go build -trimpath -ldflags="-s -w" -o "thaw-linux-$arch" .
           done
-          sha256sum CPUeater-linux-* > checksums.txt
+          sha256sum thaw-linux-* > checksums.txt
 
       - name: Publish the downloads
         run: |
           # The text of the release is this version's part of the changelog.
           awk -v version="${GITHUB_REF_NAME#v}" '/^## /{show = $2 == version; next} show' CHANGELOG.md > notes.md
           grep -q . notes.md || { echo "CHANGELOG.md has nothing about $GITHUB_REF_NAME"; exit 1; }
-          gh release create "$GITHUB_REF_NAME" CPUeater-linux-* checksums.txt --notes-file notes.md
+          gh release create "$GITHUB_REF_NAME" thaw-linux-* checksums.txt --notes-file notes.md
         env:
           GH_TOKEN: ${{ github.token }}

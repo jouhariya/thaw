@@ -2,9 +2,9 @@
 FROM golang:1.27 AS build
 WORKDIR /src
 COPY go.mod *.go ./
-RUN CGO_ENABLED=0 go build -o /CPUeater .
+RUN CGO_ENABLED=0 go build -o /thaw .
 
 # Step 2: copy only the program into an empty image.
 FROM scratch
-COPY --from=build /CPUeater /CPUeater
-ENTRYPOINT ["/CPUeater"]
+COPY --from=build /thaw /thaw
+ENTRYPOINT ["/thaw"]

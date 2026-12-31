@@ -1,11 +1,11 @@
-<h1 align="center"><img src="https://raw.githubusercontent.com/jouhariya/CPUeater/fb67f57cd9aec2be7e57328ea724905d66d7c7f2/assets/banner.svg" alt="CPUeater: finds out who ate your CPU" width="640"></h1>
+<h1 align="center"><img src="https://raw.githubusercontent.com/jouhariya/thaw/BANNER_COMMIT/assets/banner.svg" alt="Thaw: finds the apps your CPU limit froze" width="640"></h1>
 
-[![ci](https://github.com/jouhariya/CPUeater/actions/workflows/ci.yml/badge.svg)](https://github.com/jouhariya/CPUeater/actions/workflows/ci.yml)
+[![ci](https://github.com/jouhariya/thaw/actions/workflows/ci.yml/badge.svg)](https://github.com/jouhariya/thaw/actions/workflows/ci.yml)
 
 **Shows what is eating the CPU on a Linux machine, and explains why an app is being slowed down by its CPU limit.**
 
 ```
-$ ./CPUeater
+$ ./thaw
 watching 95 groups on 12 CPUs for 10 seconds...
 
 NAME   LIMIT  USED  THROTTLED  CAUSE             FIX
@@ -19,7 +19,9 @@ Look at `crowd`. It may use 2 CPUs and uses 0.34 on average, so a dashboard woul
 
 `fixed` does the same kind of work with the same limit, but with fewer threads. It is never frozen.
 
-CPUeater finds apps like `crowd`, names the cause and suggests a fix. It can also keep watching in the background and send alerts to Slack, Microsoft Teams and other tools.
+Thaw finds apps like `crowd`, names the cause and suggests a fix. It can also keep watching in the background and send alerts to Slack, Microsoft Teams and other tools.
+
+Thaw was called CPUeater until version 0.1.4. The [changelog](CHANGELOG.md) says what to change if you used it under that name.
 
 ## Contents
 
@@ -86,7 +88,7 @@ Most dashboards show average CPU use over many seconds. An app that works hard f
 
 ## Results
 
-`CPUeater bench` sends 100 requests that all need exactly the same work, and measures how long each one takes.
+`thaw bench` sends 100 requests that all need exactly the same work, and measures how long each one takes.
 
 | CPU limit | p50 | p99 |
 |---|---|---|
@@ -113,7 +115,7 @@ This is a benchmark with a made-up load. Your own app will give other numbers, s
 To try it once without installing anything:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/jouhariya/CPUeater/main/run.sh | bash
+curl -fsSL https://raw.githubusercontent.com/jouhariya/thaw/main/run.sh | bash
 ```
 
 [`run.sh`](run.sh) downloads the newest release for your machine, checks the file, runs it and cleans up. Add a command like this: `| bash -s -- bench`.
@@ -121,31 +123,31 @@ curl -fsSL https://raw.githubusercontent.com/jouhariya/CPUeater/main/run.sh | ba
 To install it, download the ready-made program for Intel and AMD machines:
 
 ```bash
-curl -fLO https://github.com/jouhariya/CPUeater/releases/latest/download/CPUeater-linux-amd64
-chmod +x CPUeater-linux-amd64
-sudo mv CPUeater-linux-amd64 /usr/local/bin/CPUeater
+curl -fLO https://github.com/jouhariya/thaw/releases/latest/download/thaw-linux-amd64
+chmod +x thaw-linux-amd64
+sudo mv thaw-linux-amd64 /usr/local/bin/thaw
 ```
 
-For ARM machines, such as AWS Graviton or a Raspberry Pi with a 64-bit system, use `CPUeater-linux-arm64` instead. The [release page](https://github.com/jouhariya/CPUeater/releases) also has `checksums.txt`, so you can check your download.
+For ARM machines, such as AWS Graviton or a Raspberry Pi with a 64-bit system, use `thaw-linux-arm64` instead. The [release page](https://github.com/jouhariya/thaw/releases) also has `checksums.txt`, so you can check your download.
 
 With Go:
 
 ```bash
-go install github.com/jouhariya/CPUeater@latest
+go install github.com/jouhariya/thaw@latest
 ```
 
 From source:
 
 ```bash
-git clone https://github.com/jouhariya/CPUeater
-cd CPUeater
+git clone https://github.com/jouhariya/thaw
+cd thaw
 go build
 ```
 
 With Docker:
 
 ```bash
-docker build -t cpueater .
+docker build -t thaw .
 ```
 
 The result is one file of about 7 MB. It uses only the Go standard library and needs nothing else on the machine.
@@ -157,7 +159,7 @@ The result is one file of about 7 MB. It uses only the Go standard library and n
 ### Scan the whole machine
 
 ```bash
-CPUeater
+thaw
 ```
 
 It watches every service, container and desktop app for 10 seconds. Throttled apps come first, then the biggest CPU users. It works without root.
@@ -165,7 +167,7 @@ It watches every service, container and desktop app for 10 seconds. Throttled ap
 ### Explain one app
 
 ```bash
-CPUeater /sys/fs/cgroup/system.slice/crowd.service
+thaw /sys/fs/cgroup/system.slice/crowd.service
 ```
 
 ```
@@ -194,9 +196,9 @@ You do not have to go inside, though. A scan on the machine itself lists the sam
 ### Keep watching and get alerts
 
 ```bash
-CPUeater watch    # in this terminal, until you press Ctrl+C
-CPUeater start    # in the background
-CPUeater stop     # stop the one in the background
+thaw watch    # in this terminal, until you press Ctrl+C
+thaw start    # in the background
+thaw stop     # stop the one in the background
 ```
 
 It scans every 30 seconds and stays quiet until something changes:
@@ -209,12 +211,12 @@ Fix: raise the limit to 1 CPU, the most one thread can use
 
 When the app is fine again, it tells you that too: `burst on gtx is no longer throttled`. An alert needs two bad scans in a row with 25% or more of the periods throttled, so short peaks do not bother anyone.
 
-`start` uses systemd, so CPUeater comes back after a crash:
+`start` uses systemd, so Thaw comes back after a crash:
 
 | Command | Runs | Good for |
 |---|---|---|
-| `CPUeater start` | while you are logged in, without root | a laptop |
-| `sudo CPUeater start` | from boot, even when nobody is logged in | a server |
+| `thaw start` | while you are logged in, without root | a laptop |
+| `sudo thaw start` | from boot, even when nobody is logged in | a server |
 
 **Send the alerts to Slack, Teams or another tool.** Create a webhook there. That is a private web address, and everything sent to it shows up as a message:
 
@@ -222,19 +224,19 @@ When the app is fine again, it tells you that too: `burst on gtx is no longer th
 - **Microsoft Teams:** open the menu of a channel, choose *Workflows*, then *Send webhook alerts to a channel*.
 - **Discord, Mattermost and others:** look for *Webhooks* or *Integrations* in the settings.
 
-Then give CPUeater the address. `read -s` keeps it off your screen and out of your terminal history:
+Then give Thaw the address. `read -s` keeps it off your screen and out of your terminal history:
 
 ```bash
-read -rsp "Webhook address: " CPUEATER_WEBHOOK && export CPUEATER_WEBHOOK
-CPUeater start
+read -rsp "Webhook address: " THAW_WEBHOOK && export THAW_WEBHOOK
+thaw start
 ```
 
-On a server, use `sudo --preserve-env=CPUEATER_WEBHOOK CPUeater start`. You only do this once, because `start` saves the address in a file that only its owner can read. Treat it like a password: anyone who has it can post in your channel.
+On a server, use `sudo --preserve-env=THAW_WEBHOOK thaw start`. You only do this once, because `start` saves the address in a file that only its owner can read. Treat it like a password: anyone who has it can post in your channel.
 
 ### Use CPU on purpose
 
 ```bash
-CPUeater eat 8
+thaw eat 8
 ```
 
 Eight threads work for 80 ms, then rest for 500 ms, until you stop it with Ctrl+C. Use this to create throttling and test the tool, or your alerts.
@@ -242,7 +244,7 @@ Eight threads work for 80 ms, then rest for 500 ms, until you stop it with Ctrl+
 ### Measure p50 and p99
 
 ```bash
-CPUeater bench
+thaw bench
 ```
 
 ## How to read the table
@@ -364,10 +366,10 @@ Build the tool, then start three small services with known problems. This needs 
 
 ```bash
 go build
-sudo systemd-run --unit=burst -p CPUQuota=50%  "$PWD/CPUeater" eat 1
-sudo systemd-run --unit=crowd -p CPUQuota=200% "$PWD/CPUeater" eat 8
-sudo systemd-run --unit=fixed -p CPUQuota=200% "$PWD/CPUeater" eat 2
-./CPUeater
+sudo systemd-run --unit=burst -p CPUQuota=50%  "$PWD/thaw" eat 1
+sudo systemd-run --unit=crowd -p CPUQuota=200% "$PWD/thaw" eat 8
+sudo systemd-run --unit=fixed -p CPUQuota=200% "$PWD/thaw" eat 2
+./thaw
 sudo systemctl stop burst crowd fixed
 ```
 
@@ -376,16 +378,16 @@ You should see `short bursts` for `burst`, `too many threads` for `crowd`, and `
 Measure the effect of a limit on p99:
 
 ```bash
-sudo systemd-run -G -q --wait --pipe -p CPUQuota=20%  "$PWD/CPUeater" bench
-sudo systemd-run -G -q --wait --pipe -p CPUQuota=100% "$PWD/CPUeater" bench
+sudo systemd-run -G -q --wait --pipe -p CPUQuota=20%  "$PWD/thaw" bench
+sudo systemd-run -G -q --wait --pipe -p CPUQuota=100% "$PWD/thaw" bench
 ```
 
 The same with Docker:
 
 ```bash
-docker build -t cpueater .
-docker run -d --name demo --cpus 0.5 cpueater eat 1
-docker exec demo /CPUeater
+docker build -t thaw .
+docker run -d --name demo --cpus 0.5 thaw eat 1
+docker exec demo /thaw
 docker rm -f demo
 ```
 
@@ -491,10 +493,10 @@ It depends. Without a limit an app is never throttled, but one busy app can take
 `top` shows how much CPU a process uses. It does not show its limit, how often it was frozen, or why.
 
 **Does the tool slow down my machine?**
-It reads a few small files for each group and sleeps for the rest of the 10 seconds. Run `time CPUeater` to see the cost on your machine.
+It reads a few small files for each group and sleeps for the rest of the 10 seconds. Run `time thaw` to see the cost on your machine.
 
 **Does it change anything?**
-It never changes your apps or their limits. You apply the fixes yourself, and a scan only reads files. Only `CPUeater start` writes something: a copy of itself, a systemd unit file, and the webhook address if you gave one. With `sudo` these are `/usr/local/bin/CPUeater`, `/etc/systemd/system/cpueater.service` and `/etc/cpueater.env`. Without, they are in `.local/bin`, `.config/systemd/user` and `.config` in your home folder. To remove it completely, run `CPUeater stop` and delete them.
+It never changes your apps or their limits. You apply the fixes yourself, and a scan only reads files. Only `thaw start` writes something: a copy of itself, a systemd unit file, and the webhook address if you gave one. With `sudo` these are `/usr/local/bin/thaw`, `/etc/systemd/system/thaw.service` and `/etc/thaw.env`. Without, they are in `.local/bin`, `.config/systemd/user` and `.config` in your home folder. To remove it completely, run `thaw stop` and delete them.
 
 **Does it run on Windows or macOS?**
 No. CPU limits like these are part of the Linux kernel.

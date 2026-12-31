@@ -1,6 +1,21 @@
 # Changelog
 
-What changed in each version of CPUeater, newest first.
+What changed in each version of Thaw, newest first. Until 0.1.4 it was called CPUeater.
+
+## 0.2.0 - 2026-12-31
+
+### Changed
+
+- **CPUeater is now called Thaw.** An app that hits its CPU limit is frozen, and this tool finds it and tells you how to thaw it. It works as before, under new names:
+
+| | Before | Now |
+|---|---|---|
+| Command | `CPUeater` | `thaw` |
+| Repository | `github.com/jouhariya/CPUeater` | `github.com/jouhariya/thaw` |
+| Webhook setting | `CPUEATER_WEBHOOK` | `THAW_WEBHOOK` |
+| Background service | `cpueater` | `thaw` |
+
+If CPUeater runs in the background, run `CPUeater stop` first. Otherwise both send alerts. Then run `thaw start` and give it the webhook address again.
 
 ## 0.1.4 - 2026-12-31
 

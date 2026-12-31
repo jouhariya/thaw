@@ -1,4 +1,4 @@
-# A pod that works in bursts and hits its limit, to test CPUeater with.
+# A pod that works in bursts and hits its limit, to test Thaw with.
 apiVersion: v1
 kind: Pod
 metadata:
@@ -6,7 +6,7 @@ metadata:
 spec:
   containers:
     - name: app
-      image: cpueater
+      image: thaw
       imagePullPolicy: Never # use the image we loaded, don't look for it online
       args: ["eat", "2"]
       resources:

@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 #
-# Runs CPUeater without installing anything: downloads the right version for
+# Runs Thaw without installing anything: downloads the right version for
 # this machine, checks the file, runs it and cleans up.
 #
-#   ./run.sh                              scan the whole machine
-#   ./run.sh bench                        any CPUeater command works
-#   CPUEATER_VERSION=v0.1.1 ./run.sh      use a fixed version
+#   ./run.sh                          scan the whole machine
+#   ./run.sh bench                    any Thaw command works
+#   THAW_VERSION=v0.2.0 ./run.sh      use a fixed version
 set -euo pipefail
 
-repo=https://github.com/jouhariya/CPUeater
+repo=https://github.com/jouhariya/thaw
 
 fail() {
   echo "run.sh: $1" >&2
@@ -27,15 +27,15 @@ download() {
 }
 
 main() {
-  [ "$(uname -s)" = Linux ] || fail "CPUeater only works on Linux"
+  [ "$(uname -s)" = Linux ] || fail "Thaw only works on Linux"
   case "$(uname -m)" in
-    x86_64) file=CPUeater-linux-amd64 ;;
-    aarch64 | arm64) file=CPUeater-linux-arm64 ;;
-    *) fail "no download for $(uname -m), try: go install github.com/jouhariya/CPUeater@latest" ;;
+    x86_64) file=thaw-linux-amd64 ;;
+    aarch64 | arm64) file=thaw-linux-arm64 ;;
+    *) fail "no download for $(uname -m), try: go install github.com/jouhariya/thaw@latest" ;;
   esac
 
-  if [ -n "${CPUEATER_VERSION:-}" ]; then
-    from=$repo/releases/download/$CPUEATER_VERSION
+  if [ -n "${THAW_VERSION:-}" ]; then
+    from=$repo/releases/download/$THAW_VERSION
   else
     from=$repo/releases/latest/download
   fi

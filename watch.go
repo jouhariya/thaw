@@ -25,7 +25,7 @@ func watch(webhook string) error {
 		return err
 	}
 	host, _ := os.Hostname()
-	if err := alert(webhook, "CPUeater is watching "+host); err != nil {
+	if err := alert(webhook, "Thaw is watching "+host); err != nil {
 		return err // better to find out now than at the first problem
 	}
 	fmt.Println("Checking every 30 seconds, and quiet until something changes. Stop with Ctrl+C.")

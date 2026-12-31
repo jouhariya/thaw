@@ -11,10 +11,10 @@ import (
 )
 
 // service says where the parts of the background service go. systemd, the
-// part of Linux that runs services, does the rest: it starts CPUeater again
+// part of Linux that runs services, does the rest: it starts Thaw again
 // after a crash or a reboot.
 type service struct {
-	program string   // our own copy of CPUeater
+	program string   // our own copy of Thaw
 	unit    string   // the file that describes the service to systemd
 	secret  string   // the file with the webhook address
 	target  string   // when to start it
@@ -26,9 +26,9 @@ type service struct {
 func findService() (service, error) {
 	if os.Getuid() == 0 {
 		return service{
-			program: "/usr/local/bin/CPUeater",
-			unit:    "/etc/systemd/system/cpueater.service",
-			secret:  "/etc/cpueater.env",
+			program: "/usr/local/bin/thaw",
+			unit:    "/etc/systemd/system/thaw.service",
+			secret:  "/etc/thaw.env",
 			target:  "multi-user.target",
 		}, nil
 	}
@@ -41,18 +41,18 @@ func findService() (service, error) {
 		return service{}, err
 	}
 	return service{
-		program: filepath.Join(home, ".local/bin/CPUeater"),
-		unit:    filepath.Join(config, "systemd/user/cpueater.service"),
-		secret:  filepath.Join(config, "cpueater.env"),
+		program: filepath.Join(home, ".local/bin/thaw"),
+		unit:    filepath.Join(config, "systemd/user/thaw.service"),
+		secret:  filepath.Join(config, "thaw.env"),
 		target:  "default.target",
 		user:    []string{"--user"},
 	}, nil
 }
 
-// start runs "CPUeater watch" in the background.
+// start runs "thaw watch" in the background.
 func start(webhook string) error {
 	if !exists("/run/systemd/system") {
-		return errors.New("running in the background needs systemd, use CPUeater watch here")
+		return errors.New("running in the background needs systemd, use thaw watch here")
 	}
 	s, err := findService()
 	if err != nil {
@@ -67,18 +67,18 @@ func start(webhook string) error {
 	if err := writeFile(s.unit, s.describe(), 0o644); err != nil {
 		return err
 	}
-	for _, command := range []string{"daemon-reload", "enable --quiet cpueater", "restart cpueater"} {
+	for _, command := range []string{"daemon-reload", "enable --quiet thaw", "restart thaw"} {
 		if err := s.systemctl(command); err != nil {
 			return err
 		}
 	}
 
-	logs := "journalctl " + strings.Join(append(s.user, "-u", "cpueater", "-f"), " ")
+	logs := "journalctl " + strings.Join(append(s.user, "-u", "thaw", "-f"), " ")
 	time.Sleep(3 * time.Second) // a wrong webhook address makes it stop right away
-	if s.systemctl("is-active --quiet cpueater") != nil {
+	if s.systemctl("is-active --quiet thaw") != nil {
 		return errors.New("it started but stopped again, see why with: " + logs)
 	}
-	fmt.Println("CPUeater is running in the background.")
+	fmt.Println("Thaw is running in the background.")
 	fmt.Println("  see what it does:", logs)
 	if len(s.user) > 0 {
 		fmt.Println("  stop it:         ", s.program, "stop")
@@ -99,20 +99,20 @@ func stop() error {
 		return err
 	}
 	if !exists(s.unit) {
-		return errors.New("CPUeater isn't running in the background here (did you start it with sudo?)")
+		return errors.New("Thaw isn't running in the background here (did you start it with sudo?)")
 	}
-	if err := s.systemctl("disable --quiet --now cpueater"); err != nil {
+	if err := s.systemctl("disable --quiet --now thaw"); err != nil {
 		return err
 	}
-	fmt.Println("CPUeater stopped.")
+	fmt.Println("Thaw stopped.")
 	return nil
 }
 
 // describe returns the unit file.
 func (s service) describe() string {
 	return fmt.Sprintf(`[Unit]
-Description=CPUeater sends an alert when an app is throttled
-Documentation=https://github.com/jouhariya/CPUeater
+Description=Thaw sends an alert when an app is throttled
+Documentation=https://github.com/jouhariya/thaw
 
 [Service]
 ExecStart="%s" watch
@@ -147,7 +147,7 @@ func (s service) saveWebhook(webhook string) error {
 	if !strings.HasPrefix(webhook, "http") || strings.ContainsAny(webhook, " \t\r\n\"'\\") {
 		return errors.New("the webhook address looks wrong, it should start with https:// and have no spaces")
 	}
-	return writeFile(s.secret, "CPUEATER_WEBHOOK="+webhook+"\n", 0o600)
+	return writeFile(s.secret, "THAW_WEBHOOK="+webhook+"\n", 0o600)
 }
 
 func (s service) systemctl(command string) error {
