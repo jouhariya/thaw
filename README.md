@@ -1,4 +1,4 @@
-<h1 align="center"><img src="https://raw.githubusercontent.com/jouhariya/thaw/BANNER_COMMIT/assets/banner.svg" alt="Thaw: finds the apps your CPU limit froze" width="640"></h1>
+<h1 align="center"><img src="https://raw.githubusercontent.com/jouhariya/thaw/bc6d73dae033c0bfc46eed6a83c11cd67196c5a2/assets/banner.svg" alt="Thaw: finds the apps your CPU limit froze" width="640"></h1>
 
 [![ci](https://github.com/jouhariya/thaw/actions/workflows/ci.yml/badge.svg)](https://github.com/jouhariya/thaw/actions/workflows/ci.yml)
 
