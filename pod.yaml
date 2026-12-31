@@ -8,7 +8,7 @@ spec:
     - name: app
       image: cpueater
       imagePullPolicy: Never # use the image we loaded, don't look for it online
-      args: ["eat", "1"]
+      args: ["eat", "2"]
       resources:
         limits:
           cpu: 500m

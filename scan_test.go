@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+	"time"
 )
 
 // write makes a small copy of a cgroup folder, with one line in each file.
@@ -38,6 +39,31 @@ func TestOlderServer(t *testing.T) {
 	stat, err := readStat(groups[0])
 	if err != nil || stat["usage_usec"] != 2_000_000 || stat["nr_throttled"] != 33 {
 		t.Errorf("stat = %v, error = %v", stat, err)
+	}
+}
+
+// The container and its pod have the same limit, and the kernel counted the
+// throttling only on the pod. This happened in our first real cluster.
+func TestThrottlingCountedOnThePod(t *testing.T) {
+	pod := filepath.Join(t.TempDir(), "kubepods-pod0a1b2c3d_1111_2222_3333_444455556666.slice")
+	app := filepath.Join(pod, "app")
+	write(t, pod, map[string]string{"cpu.max": "50000 100000", "cpu.stat": "usage_usec 0\nnr_periods 0\nnr_throttled 0"})
+	write(t, app, map[string]string{"cpu.max": "50000 100000", "cpu.stat": "usage_usec 0\nnr_periods 0\nnr_throttled 0"})
+	before, err := readStat(app)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	write(t, pod, map[string]string{"cpu.stat": "usage_usec 800000\nnr_periods 60\nnr_throttled 20"})
+	write(t, app, map[string]string{"cpu.stat": "usage_usec 800000\nnr_periods 60\nnr_throttled 0"})
+	after, err := readStat(app)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rates, err := computeRates(before, after, 10*time.Second)
+	if err != nil || rates.Used != 0.08 || rates.Throttled < 33 {
+		t.Errorf("got %+v, error %v, want 0.08 CPUs used and 33%% throttled", rates, err)
 	}
 }
 

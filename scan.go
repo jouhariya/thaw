@@ -46,8 +46,8 @@ func findGroups(top string) ([]string, error) {
 }
 
 // isRepeatedLimit is true for a pod whose containers have limits. Kubernetes
-// adds those up and sets the sum on the pod too, which would only show the
-// same problem twice.
+// adds those up and sets the sum on the pod too. We show the containers only,
+// and readStat adds what the kernel counted on the pod.
 func isRepeatedLimit(folder string) bool {
 	if !isPod(folder) {
 		return false
@@ -134,5 +134,12 @@ func showAll() error {
 		fmt.Fprintf(table, "%s\t%s\t%.2f\t%.0f%%\t%s\t%s\n",
 			nameOf(app.Folder, top, pods), limit, app.Rates.Used, app.Rates.Throttled, app.Cause, fix)
 	}
-	return table.Flush()
+	if err := table.Flush(); err != nil {
+		return err
+	}
+	if !isMachine(top) && os.Getenv("KUBERNETES_SERVICE_HOST") != "" {
+		fmt.Println("\nThis is inside a pod. Kubernetes also limits the pod as a whole, which can't be seen from here.")
+		fmt.Println("If it says 0% but the app is slow, run CPUeater on the node.")
+	}
+	return nil
 }

@@ -50,10 +50,13 @@ jobs:
           kubectl apply -f pod.yaml
           kubectl wait --for=condition=Ready pod/web --timeout=120s
 
-      - name: Find it from inside the pod
+      - name: Run inside the pod
         run: |
+          # The kernel may count the throttling on the pod, which can't be seen
+          # from in here. So only check the limit and the hint about that.
           kubectl exec web -- /CPUeater | tee result.txt
-          grep "this container.*short bursts" result.txt
+          grep -E "this container +0\.50" result.txt
+          grep "run CPUeater on the node" result.txt
 
       - name: Find it by name on the node, and only once
         run: |

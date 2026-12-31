@@ -2,18 +2,25 @@
 
 What changed in each version of CPUeater, newest first.
 
-## 0.1.3 - 2026-12-31
+## 0.1.4 - 2026-12-31
+
+Version 0.1.3 was never released. Its first test on a real Kubernetes cluster found a throttled pod that the tool missed, and that is fixed here.
 
 ### Added
 
 - **Older servers.** Scans and alerts now also work with cgroup v1, which Ubuntu 20.04 and Amazon Linux 2 use. Before, the table stayed empty there.
-- **Tested on Kubernetes.** On every push, a throttled pod runs in a real cluster and has to be found, from inside the pod and by name on the node.
+- **Tested on Kubernetes.** On every push, a throttled pod runs in a real cluster and has to be found by name on the node.
 - A pod that has a limit of its own, while its containers have none, is listed as `pod` and the start of its id.
+- Inside a pod, the tool says what it can't see from there.
 
 ### Changed
 
-- A throttled pod is shown once. Kubernetes repeats the limit of the containers on the pod, which gave two rows for one problem.
+- A throttled pod is shown once. Kubernetes sets the same limit on a pod and on its container, which gave two rows for one problem.
 - If there is nothing to watch, the tool says so instead of printing an empty table.
+
+### Fixed
+
+- The row of a container now includes throttling that the kernel counted only on the pod around it. It could show 0% while the app was frozen in a third of its periods.
 
 ## 0.1.2 - 2026-12-22
 

@@ -187,7 +187,7 @@ NAME            LIMIT  USED  THROTTLED  CAUSE         FIX
 this container  0.50   0.09  33%        short bursts  raise the limit to 1 CPU, the most one thread can use
 ```
 
-The same works in a Kubernetes pod with `kubectl exec`, if the program is in the image.
+The same works in a Kubernetes pod with `kubectl exec`, if the program is in the image. But a pod can be frozen without showing it on the inside, so look from the node when you need to be sure. [Design decisions](#design-decisions) explains why.
 
 You do not have to go inside, though. A scan on the machine itself lists the same container with the short id that `docker ps` shows.
 
@@ -405,7 +405,7 @@ docker rm -f demo
 
 **The webhook address stays secret.** It is read from the environment or a private file, not from the command line, where every user of the machine could see it. Go puts the full address into network errors, so the tool removes it before printing them.
 
-**One row per pod.** Kubernetes adds up the limits of the containers and sets the sum on the pod too. Showing both would report one problem twice, so the tool shows the pod itself only when its containers have no limits.
+**A container and its pod count together.** Kubernetes sets the same limit twice: on the container and on the pod around it. When both run out at the same moment, the kernel sometimes counts the freeze on both, and sometimes only on the pod. In one test, a container showed 0 of 60 periods throttled while its pod showed 20 of 60. So the tool reads both, takes the higher number, and prints one row. From inside a pod only the container can be seen, so there the tool adds a hint to look from the node.
 
 **No Kubernetes login.** The pod names come from file names on the node. The tool needs no API access, no token and no extra permissions in the cluster.
 
@@ -447,10 +447,10 @@ go test ./...
 
 - `explain_test.go` checks each cause with made-up numbers.
 - `name_test.go` checks the name formats of systemd, Docker, Kubernetes, GNOME and snap.
-- `scan_test.go` checks the files of older servers, and that a pod is shown only once.
+- `scan_test.go` checks the files of older servers, that a pod is shown only once, and that a freeze is noticed when the kernel counted it only on the pod.
 - `alert_test.go` checks when an alert is sent, what each tool receives, and that the webhook address never shows up in an error.
 
-The parts that decide something do not read files or wait, so the tests finish in milliseconds. The measuring is tested for real. On every push, GitHub Actions starts an app with a limit of 0.5 CPU, lets it work in bursts, and checks that the tool reports `short bursts`. It does this three times: for a systemd service, from inside a Kubernetes pod, and on the Kubernetes node, where the pod also has to show up by name.
+The parts that decide something do not read files or wait, so the tests finish in milliseconds. The measuring is tested for real. On every push, GitHub Actions starts an app with a limit of 0.5 CPU, lets it work in bursts, and checks that the tool reports `short bursts`. It does this for a systemd service and for a pod in a small Kubernetes cluster, which has to show up by name on the node.
 
 The code for older servers was also tried on a real system with cgroup v1, with services, Docker containers and alerts.
 
@@ -460,6 +460,7 @@ The code for older servers was also tried on a real system with cgroup v1, with 
 - **It watches for 10 seconds.** Throttling that happens at another time is not seen. `watch` looks at 10 of every 30 seconds.
 - **Alerts were tested against a small local web server.** The messages follow the documentation of each tool, but not every tool has been tried for real.
 - **Below 1 CPU it cannot count threads.** It reports `short bursts` even if several threads caused it. Raising the limit to 1 is still a good first step. If the app is still throttled after that, the tool will name the threads.
+- **Inside a pod it can miss throttling.** The limit of the pod as a whole cannot be seen from there. Run the tool on the node to be sure.
 - **Limits can be set higher up.** If a parent group is throttled, the apps below it are slowed down too. The tool shows this on the row of the parent, not on the rows of the apps.
 - **Only CPU limits.** An app can also be slow because of memory, disk, network or a busy machine. This tool does not look at those.
 
